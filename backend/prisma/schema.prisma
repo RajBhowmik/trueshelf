@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  passwordHash String
+  name         String
+  role         String              @default("planner")
+  createdAt    DateTime            @default(now())
+  overrides    Override[]
+  buyQueue     BuyRecommendation[]
+}
+
+model RetailWeeklySales {
+  id          String   @id @default(cuid())
+  storeId     String
+  productId   String
+  category    String
+  week        String
+  unitPrice   Float
+  onPromotion Int
+  unitsSold   Int
+  stockOnHand Int
+  createdAt   DateTime @default(now())
+
+  @@index([productId, storeId])
+  @@index([category])
+  @@index([week])
+}
+
+model DemandSignal {
+  id            String   @id @default(cuid())
+  storeId       String
+  productId     String
+  week          String
+  recordedUnits Int
+  correctedUnits Float
+  wasStockout   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([productId, storeId])
+}
+
+model BuyRecommendation {
+  id             String   @id @default(cuid())
+  userId         String
+  storeId        String
+  productId      String
+  category       String
+  recommendedQty Int
+  onHand         Int
+  leadTimeWeeks  Int
+  confidence     Float
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([productId, storeId])
+}
+
+model Override {
+  id               String   @id @default(cuid())
+  userId           String
+  recommendationId String?
+  productId        String
+  storeId          String
+  type             String
+  adjustedQty      Int?
+  reason           String
+  outcome          String   @default("pending")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ElasticityTag {
+  id         String   @id @default(cuid())
+  productId  String
+  category   String
+  elasticity Float
+  promoLift  Float
+  liftActual Float
+  tag        String
+  createdAt  DateTime @default(now())
+
+  @@unique([productId])
+  @@index([category])
+}
+
+model AccuracyMetric {
+  id            String   @id @default(cuid())
+  storeId       String
+  productId     String
+  mape          Float
+  bias          Float
+  driftDelta    Float
+  status        String
+  recoveredUnits Int
+  createdAt     DateTime @default(now())
+
+  @@index([status])
+  @@index([productId, storeId])
+}
+
+model EmailOutbox {
+  id        String   @id @default(cuid())
+  toAddress String
+  subject   String
+  body      String
+  status    String   @default("queued")
+  createdAt DateTime @default(now())
+}
